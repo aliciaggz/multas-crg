@@ -10,3 +10,4 @@
 8. **Sin pagos en la app.** El cobro se hace fuera. La jugadora puede avisar de que ha pagado y el entrenador lo verifica antes de aceptarlo.
 9. **Trazabilidad.** Cada multa, cobro, anulación y gasto guarda quién lo hizo, cuándo y por qué.
 10. **Cambios pequeños y probados.** Una tarea por sesión, con tests de las reglas de cálculo.
+11. **Iconos Lucide locales.** Usar únicamente iconos de Lucide, guardados como SVG individuales en `src/assets/icons/`. No cargar iconos desde CDNs ni descargar bibliotecas completas. Incluir solo iconos usados en la aplicación y reutilizar los SVG existentes. Mantenerlos ligeros y optimizados; usar `currentColor` en trazos o rellenos cuando corresponda. No usar emojis ni caracteres Unicode como iconos de interfaz.
