@@ -1,4 +1,5 @@
 import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
+import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import type { ResumenTemporada, Temporada } from '../data/temporadas-demo';
 import { crearAccesoStaff, crearAlmacenSesionStaff, type SesionGuardada } from '../lib/acceso-staff';
 import { crearDatosGuardados } from '../lib/datos-guardados';
@@ -28,6 +29,11 @@ import './crg-jugadoras';
 import './crg-nueva-sancion';
 import { CrgOperacion } from './crg-operacion';
 import './crg-pagos-pendientes';
+import './crg-ranking';
+import iconoInicio from '../assets/icons/home.svg?raw';
+import iconoHucha from '../assets/icons/piggy-bank.svg?raw';
+import iconoRanking from '../assets/icons/trophy.svg?raw';
+import iconoCatalogo from '../assets/icons/book-open.svg?raw';
 
 type Perfil = 'jugadoras' | 'entrenadores';
 type EstadoSesion = 'sin-sesion' | 'validando' | 'activa' | 'error' | 'cerrando' | 'cierre-pendiente';
@@ -276,7 +282,7 @@ class CrgApp extends LitElement {
     }
     .navegacion {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       max-width: var(--ancho-contenido);
       margin: auto;
     }
@@ -303,43 +309,10 @@ class CrgApp extends LitElement {
       place-items: center;
       width: 1.45rem;
       height: 1.45rem;
-      font:
-        700 1.34rem / 1 system-ui,
-        sans-serif;
     }
-    .icono.inicio::before {
-      content: '⌂';
-      font-size: 1.65rem;
-      transform: translateY(-0.12rem);
-    }
-    .icono.personas {
-      position: relative;
-    }
-    .icono.personas::before {
-      content: '';
-      position: absolute;
-      inset: 0.08rem auto auto 0.37rem;
-      width: 0.32rem;
-      height: 0.32rem;
-      border: 1.5px solid currentColor;
-      border-radius: 50%;
-      box-shadow: 0.5rem 0 0 -1px currentColor;
-    }
-    .icono.personas::after {
-      content: '';
-      position: absolute;
-      inset: auto auto 0.23rem 0.11rem;
-      width: 0.85rem;
-      height: 0.38rem;
-      border: 1.5px solid currentColor;
-      border-radius: 0.6rem 0.6rem 0.18rem 0.18rem;
-      box-shadow: 0.27rem 0 0 -1px currentColor;
-    }
-    .icono.bote::before {
-      content: '▣';
-    }
-    .icono.libro::before {
-      content: '▤';
+    .icono svg {
+      width: 1.35rem;
+      height: 1.35rem;
     }
     :focus-visible {
       outline: none;
@@ -807,6 +780,7 @@ class CrgApp extends LitElement {
     const temporada = this.temporada;
     const destinatario = this.destinatarioEnRuta(temporada);
     const esCatalogo = this.ruta === '#catalogo';
+    const esRanking = this.ruta === '#ranking';
     const esGestionHucha = this.ruta === '#gestionar-hucha';
     const esHucha = this.ruta === '#hucha' || esGestionHucha;
     const esNuevaSancion = this.ruta === '#nueva-sancion';
@@ -814,7 +788,7 @@ class CrgApp extends LitElement {
     const esCrearTemporada = this.ruta === '#crear-temporada';
     const esEntrenadores = this.perfil === 'entrenadores';
     const esAccionProtegida = esNuevaSancion || esPagosPendientes || esCrearTemporada || esGestionHucha;
-    const mostrarInicio = !esAccionProtegida && !esCatalogo && !esHucha && !esRutaFicha(this.ruta);
+    const mostrarInicio = !esAccionProtegida && !esCatalogo && !esRanking && !esHucha && !esRutaFicha(this.ruta);
     const gestor = esEntrenadores && this.estadoSesion === 'activa' && !this.sinConexion ? this.gestionar : undefined;
     const pideAcceso = esEntrenadores && this.estadoSesion === 'sin-sesion' && (mostrarInicio || esAccionProtegida);
     const pagosPendientes = temporada?.multas.filter(({ estado }) => estado === 'pago_declarado').length ?? 0;
@@ -865,6 +839,7 @@ class CrgApp extends LitElement {
             : nothing
         }
         ${esCatalogo ? html`<crg-catalogo></crg-catalogo>` : nothing}
+        ${esRanking && temporada ? html`<crg-ranking .temporada=${temporada}></crg-ranking>` : nothing}
         ${
           esEntrenadores && this.avisoStaff
             ? html`<p class="estado-carga" role="status">
@@ -992,13 +967,16 @@ class CrgApp extends LitElement {
       <nav aria-label="Navegación principal">
         <div class="navegacion">
           <a href="#inicio" aria-current=${mostrarInicio ? 'page' : nothing}
-            ><span class="icono inicio" aria-hidden="true"></span>Inicio</a
+            ><span class="icono" aria-hidden="true">${unsafeSVG(iconoInicio)}</span>Inicio</a
           >
           <a href="#hucha" aria-current=${esHucha ? 'page' : nothing}
-            ><span class="icono bote" aria-hidden="true"></span>Hucha</a
+            ><span class="icono" aria-hidden="true">${unsafeSVG(iconoHucha)}</span>Hucha</a
+          >
+          <a href="#ranking" aria-current=${esRanking ? 'page' : nothing}
+            ><span class="icono" aria-hidden="true">${unsafeSVG(iconoRanking)}</span>Ranking</a
           >
           <a href="#catalogo" aria-current=${esCatalogo ? 'page' : nothing}
-            ><span class="icono libro" aria-hidden="true"></span>Catálogo</a
+            ><span class="icono" aria-hidden="true">${unsafeSVG(iconoCatalogo)}</span>Catálogo</a
           >
         </div>
       </nav>
