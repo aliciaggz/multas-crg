@@ -9,6 +9,7 @@ import {
   validarSesionStaff,
   type GestionStaff,
 } from '../src/lib/supabase';
+import { calcularRanking } from '../src/lib/ranking';
 
 const temporadas = [
   { id: 'anterior', nombre: '2025/26', activa: false, hucha_inicial: 60 },
@@ -71,6 +72,11 @@ test('elige la temporada activa y consulta solo las multas y gastos de la tempor
   expect(actual.temporada.multas[0]).not.toHaveProperty('jugadora_id');
   expect(anterior.temporada.multas[0]).toMatchObject({ importe: 2, importe_cobrado: 4, declarada_en: undefined });
   expect(anterior.temporada.gastos).toHaveLength(1);
+  expect(calcularRanking(actual.temporada, new Date('2026-09-01T12:00:00Z'))[0]).toMatchObject({
+    destinatario: { tipo: 'tecnico', id: 'jaime' },
+    importeTotal: 4,
+    cantidadMultas: 1,
+  });
   for (const tabla of ['multas', 'gastos_hucha']) {
     expect(
       fetchPrueba.mock.calls

@@ -1,57 +1,58 @@
-import type { Jugadora, Temporada } from '../data/temporadas-demo';
-import { importeAbonado } from './presentacion';
+import type { Destinatario, Temporada } from '../data/temporadas-demo';
+import { destinatarioDe, esTecnico } from './destinatarios';
+import { importeVisible } from './presentacion';
 
 export type FilaRanking = {
   posicion: number;
-  jugadora: Jugadora;
-  totalCobrado: number;
-  multasCobrado: number;
+  destinatario: Destinatario;
+  importeTotal: number;
+  cantidadMultas: number;
 };
 
-export function calcularRanking(temporada: Temporada): FilaRanking[] {
-  const cobros = new Map<string, { total: number; cantidad: number }>();
+export function calcularRanking(temporada: Temporada, hoy = new Date()): FilaRanking[] {
+  const totales = new Map<string, { importe: number; cantidad: number }>();
 
   for (const multa of temporada.multas) {
-    if (multa.estado !== 'pagada' || !multa.jugadora_id) continue;
+    if (multa.estado === 'anulada') continue;
 
-    const importe = importeAbonado(multa);
-    if (!Number.isFinite(importe) || importe <= 0) continue;
+    const destinatario = destinatarioDe(multa, temporada);
+    if (!destinatario) continue;
 
-    if (!temporada.jugadoras.some(({ id }) => id === multa.jugadora_id)) continue;
+    const importe = importeVisible(multa, hoy);
+    if (!Number.isFinite(importe) || importe < 0) continue;
 
-    const actual = cobros.get(multa.jugadora_id) ?? { total: 0, cantidad: 0 };
-    actual.total += importe;
+    const clave = esTecnico(destinatario) ? `tecnico:${destinatario.id}` : `jugadora:${destinatario.id}`;
+    const actual = totales.get(clave) ?? { importe: 0, cantidad: 0 };
+    actual.importe += importe;
     actual.cantidad += 1;
-    cobros.set(multa.jugadora_id, actual);
+    totales.set(clave, actual);
   }
 
-  const filas = temporada.jugadoras.map((jugadora) => {
-    const cobro = cobros.get(jugadora.id) ?? { total: 0, cantidad: 0 };
+  const destinatarios: Destinatario[] = [...temporada.jugadoras, ...(temporada.tecnicos ?? [])];
+  const filas = destinatarios.map((destinatario) => {
+    const clave = esTecnico(destinatario) ? `tecnico:${destinatario.id}` : `jugadora:${destinatario.id}`;
+    const total = totales.get(clave) ?? { importe: 0, cantidad: 0 };
     return {
       posicion: 0,
-      jugadora,
-      totalCobrado: cobro.total,
-      multasCobrado: cobro.cantidad,
+      destinatario,
+      importeTotal: total.importe,
+      cantidadMultas: total.cantidad,
     };
   });
 
   filas.sort((a, b) => {
-    if (b.totalCobrado !== a.totalCobrado) return b.totalCobrado - a.totalCobrado;
-    if (b.multasCobrado !== a.multasCobrado) return b.multasCobrado - a.multasCobrado;
-    return a.jugadora.dorsal - b.jugadora.dorsal;
+    if (b.importeTotal !== a.importeTotal) return b.importeTotal - a.importeTotal;
+    if (b.cantidadMultas !== a.cantidadMultas) return b.cantidadMultas - a.cantidadMultas;
+    if (esTecnico(a.destinatario)) {
+      return esTecnico(b.destinatario) ? a.destinatario.nombre.localeCompare(b.destinatario.nombre, 'es') : 1;
+    }
+    return esTecnico(b.destinatario) ? -1 : a.destinatario.dorsal - b.destinatario.dorsal;
   });
 
   return filas.map((fila, indice) => ({ ...fila, posicion: indice + 1 }));
 }
 
 export function dividirRanking(ranking: readonly FilaRanking[]) {
-  if (ranking.length > 0 && ranking.length < 3) {
-    const podio = [...ranking]
-      .sort((a, b) => a.jugadora.dorsal - b.jugadora.dorsal)
-      .map((fila, indice) => ({ ...fila, posicion: indice + 1 }));
-    return { podio, clasificacion: [] };
-  }
-
   return {
     podio: ranking.slice(0, 3),
     clasificacion: ranking.slice(3),

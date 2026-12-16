@@ -1,7 +1,10 @@
 import { css, html, LitElement, nothing } from 'lit';
-import type { Temporada } from '../data/temporadas-demo';
+import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
+import type { Destinatario, Temporada } from '../data/temporadas-demo';
+import { esTecnico } from '../lib/destinatarios';
 import { euros } from '../lib/presentacion';
 import { calcularRanking, dividirRanking, type FilaRanking } from '../lib/ranking';
+import iconoCerdito from '../assets/icons/piggy-bank.svg?raw';
 
 class CrgRanking extends LitElement {
   static properties = {
@@ -36,7 +39,7 @@ class CrgRanking extends LitElement {
     .podio-tarjeta {
       box-sizing: border-box;
       overflow: hidden;
-      padding: 1rem 0.75rem 0.8rem;
+      padding: 1rem 0.75rem 0;
       border-radius: 1.5rem;
       background: var(--color-tarjeta-oscura);
       color: white;
@@ -48,31 +51,27 @@ class CrgRanking extends LitElement {
       font: 700 0.68rem var(--fuente-etiqueta);
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      text-align: center;
+      text-align: left;
     }
-    .podio-tarjeta h2 {
-      margin: 0.25rem 0 0.35rem;
-      font-size: 1.15rem;
-      text-align: center;
-    }
-    .total-podio {
-      display: block;
-      margin-bottom: 0.55rem;
-      color: #dbe4f2;
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-align: center;
+    .podio-tarjeta h1 {
+      margin: 0.35rem 0 1rem;
+      font-size: 1.55rem;
+      letter-spacing: -0.055em;
     }
     .podio {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       align-items: end;
-      gap: 0.35rem;
+      gap: 0.25rem;
       list-style: none;
       margin: 0;
       padding: 0;
+      margin-top: 2rem;
     }
     .puesto {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
       min-width: 0;
       text-align: center;
     }
@@ -88,33 +87,26 @@ class CrgRanking extends LitElement {
       grid-column: 3;
       grid-row: 1;
     }
-    .puesto[data-posicion='1'] .dorsal {
-      width: 3.35rem;
-      height: 3.35rem;
-      border-width: 3px;
-      border-color: #d4af37;
+    .podio[data-cantidad='2'] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .dorsal {
-      box-sizing: border-box;
-      display: inline-grid;
-      place-items: center;
-      width: 2.9rem;
-      height: 2.9rem;
-      border: 2px solid #a8b5c8;
-      border-radius: 50%;
-      background: rgb(255 255 255 / 10%);
-      color: white;
-      font: 800 1rem var(--fuente-etiqueta);
-      position: relative;
+    .podio[data-cantidad='2'] .puesto[data-posicion='1'] {
+      grid-column: 2;
     }
-    .puesto[data-posicion='1'] .dorsal {
-      border-color: #f4cf57;
+    .podio[data-cantidad='2'] .puesto[data-posicion='2'] {
+      grid-column: 1;
     }
-    .puesto[data-posicion='2'] .dorsal {
-      border-color: #cbd5e1;
+    .podio[data-cantidad='1'] {
+      grid-template-columns: 1fr;
     }
-    .puesto[data-posicion='3'] .dorsal {
-      border-color: #cd8a5a;
+    .podio[data-cantidad='1'] .puesto[data-posicion='1'] {
+      grid-column: 1;
+    }
+
+    .puesto[data-posicion='1'] .avatar {
+      width: 5.7rem;
+      height: 5.7rem;
+      background: #b7c5dc;
     }
     .capitana {
       position: absolute;
@@ -125,45 +117,88 @@ class CrgRanking extends LitElement {
       height: 0.92rem;
       border: 1px solid white;
       border-radius: 50%;
-      background: var(--color-dorado);
-      color: var(--color-primario);
+      background: var(--color-rojo);
+      color: white;
       font-size: 0.63rem;
     }
     .puesto-nombre {
-      display: block;
-      min-height: 2.2rem;
-      margin-top: 0.35rem;
-      font-size: 0.78rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+      min-height: 2em;
+      margin-top: 0.4rem;
+      font-size: 0.85rem;
+      line-height: 1.15;
       font-weight: 800;
+    }
+    .nombre-podio {
+      min-width: 0;
       overflow-wrap: anywhere;
     }
-    .medalla {
-      display: block;
-      margin-bottom: 0.15rem;
-      font: 800 0.72rem var(--fuente-etiqueta);
+    .capitana-podio {
+      box-sizing: border-box;
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
+      width: 1rem;
+      height: 1rem;
+      border: 1px solid white;
+      border-radius: 50%;
+      background: var(--color-rojo);
+      color: white;
+      font-size: 0.63rem;
+      line-height: 1;
     }
-    .puesto[data-posicion='1'] .medalla {
-      color: #f4cf57;
+    .puesto .dorsal {
+      width: 4.5rem;
+      height: 4.5rem;
+      font-size: 1.15rem;
     }
-    .puesto[data-posicion='2'] .medalla {
-      color: #dbe3ec;
-    }
-    .puesto[data-posicion='3'] .medalla {
-      color: #dda06d;
+    .puesto[data-posicion='1'] .dorsal {
+      width: 5rem;
+      height: 5rem;
     }
     .importe {
       display: block;
-      font: 800 0.82rem var(--fuente-etiqueta);
+      font: 800 0.95rem var(--fuente-etiqueta);
       white-space: nowrap;
     }
     .puesto[data-posicion='1'] .importe {
-      font-size: 1rem;
+      color: #dbe4f2;
+      font-size: 1.15rem;
     }
     .contador {
       display: block;
       margin-top: 0.12rem;
       color: #dbe4f2;
       font-size: 0.68rem;
+    }
+    .pedestal {
+      box-sizing: border-box;
+      display: grid;
+      place-items: start center;
+      width: 100%;
+      height: 4.4rem;
+      margin-top: 0.8rem;
+      padding-top: 0.12rem;
+      border-radius: 1.2rem 1.2rem 0 0;
+      background: #c5ceda;
+      color: var(--color-primario);
+      font: 800 2.8rem/1 var(--fuente-etiqueta);
+    }
+    .puesto[data-posicion='1'] .pedestal {
+      height: 6rem;
+      background: var(--color-dorado);
+    }
+    .puesto[data-posicion='2'] .pedestal {
+      height: 4.8rem;
+      background: var(--color-plata);
+    }
+    .puesto[data-posicion='3'] .pedestal {
+      height: 3.6rem;
+      background: var(--color-bronce);
     }
     .clasificacion-cabecera {
       display: flex;
@@ -205,12 +240,34 @@ class CrgRanking extends LitElement {
       font: 800 0.82rem var(--fuente-etiqueta);
       text-align: center;
     }
-    .fila .dorsal {
+    .fila .avatar {
       width: 2.75rem;
       height: 2.75rem;
+      border-width: 2px;
       border-color: var(--color-borde);
       background: var(--color-suave);
       color: var(--color-primario);
+      font-size: 0.9rem;
+    }
+    .dorsal {
+      width: 2.65rem;
+      height: 2.65rem;
+      border-radius: 50%;
+      position: relative;
+      display: grid;
+      place-items: center;
+      background: var(--color-suave);
+      color: var(--color-primario);
+      font: 700 0.95rem var(--fuente-etiqueta);
+    }
+    .dorsal img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .dorsal svg {
+      width: 72%;
+      height: 72%;
     }
     .nombre {
       min-width: 0;
@@ -232,6 +289,10 @@ class CrgRanking extends LitElement {
       .podio-tarjeta {
         padding-inline: 0.45rem;
       }
+      .puesto[data-posicion='1'] {
+        width: 5rem;
+        height: 5rem;
+      }
       .fila {
         grid-template-columns: 1.7rem 2.55rem minmax(0, 1fr) auto;
         gap: 0.35rem;
@@ -244,22 +305,39 @@ class CrgRanking extends LitElement {
     return `${cantidad} ${cantidad === 1 ? 'multa' : 'multas'}`;
   }
 
-  private puesto(fila: FilaRanking) {
-    const medallas = ['', '1.º · Oro', '2.º · Plata', '3.º · Bronce'];
-    const { jugadora } = fila;
+  private distintivo(destinatario: Destinatario) {
     return html`
-      <li
-        class="puesto"
-        data-posicion=${fila.posicion}
-        aria-label="Posición ${fila.posicion}. Dorsal ${jugadora.dorsal}, ${jugadora.nombre}, ${euros(fila.totalCobrado)}, ${this.contador(fila.multasCobrado)}"
-      >
-        <span class="medalla">${medallas[fila.posicion]}</span>
-        <span class="dorsal" aria-hidden="true">
-          #${jugadora.dorsal}${jugadora.capitana ? html`<span class="capitana" aria-label="Capitana">C</span>` : nothing}
+      <span class="dorsal" aria-hidden="true">
+        ${
+          esTecnico(destinatario)
+            ? html`<img src=${`${import.meta.env.BASE_URL}nacho-pig-1.png`} width="42" height="42" alt="" />`
+            : html`#${destinatario.dorsal}${destinatario.capitana ? html`<span class="capitana">C</span>` : nothing}`
+        }
+      </span>
+    `;
+  }
+
+  private etiquetaPuesto(fila: FilaRanking) {
+    const { destinatario } = fila;
+    const tipo = esTecnico(destinatario) ? 'Cuerpo técnico' : `Jugadora${destinatario.capitana ? ', capitana' : ''}`;
+    return `Posición ${fila.posicion}. ${tipo}: ${destinatario.nombre}, ${euros(fila.importeTotal)}, ${this.contador(fila.cantidadMultas)}`;
+  }
+
+  private puesto(fila: FilaRanking) {
+    const { destinatario } = fila;
+    return html`
+      <li class="puesto" data-posicion=${fila.posicion} aria-label=${this.etiquetaPuesto(fila)}>
+        <span class="puesto-nombre">
+          <span class="nombre-podio">${destinatario.nombre}</span>
+          ${
+            !esTecnico(destinatario) && destinatario.capitana
+              ? html`<span class="capitana-podio" aria-hidden="true">C</span>`
+              : nothing
+          }
         </span>
-        <span class="puesto-nombre">${jugadora.nombre}</span>
-        <strong class="importe">${euros(fila.totalCobrado)}</strong>
-        <span class="contador">${this.contador(fila.multasCobrado)}</span>
+        <strong class="importe">${euros(fila.importeTotal)}</strong>
+        <span class="contador">${this.contador(fila.cantidadMultas)}</span>
+        <span class="pedestal" aria-hidden="true">${fila.posicion}</span>
       </li>
     `;
   }
@@ -271,7 +349,7 @@ class CrgRanking extends LitElement {
     if (!ranking.length) {
       return html`
         <h1>Ranking de multas</h1>
-        <p class="vacio">Todavía no hay jugadoras registradas</p>
+        <p class="vacio">Todavía no hay integrantes registrados</p>
       `;
     }
 
@@ -279,15 +357,13 @@ class CrgRanking extends LitElement {
     const temporada = this.temporada.nombre;
 
     return html`
-      <h1>Ranking de multas</h1>
       ${
         podio.length
           ? html`
               <section class="podio-tarjeta" aria-label="Podio de las tres primeras posiciones">
                 <span class="rotulo">TOP 3 · TEMPORADA ${temporada}</span>
-                <h2>Ranking de multas</h2>
-                <span class="total-podio">${ranking.length} jugadoras</span>
-                <ol class="podio">
+                <h1>Ranking de multas</h1>
+                <ol class="podio" data-cantidad=${podio.length}>
                   ${podio.map((fila) => this.puesto(fila))}
                 </ol>
               </section>
@@ -300,24 +376,18 @@ class CrgRanking extends LitElement {
               <section>
                 <div class="clasificacion-cabecera">
                   <h2>Clasificación</h2>
-                  <span class="total">${ranking.length} jugadoras</span>
+                  <span class="total">${ranking.length} integrantes</span>
                 </div>
                 <ol class="filas" start="4">
                   ${clasificacion.map(
                     (fila) => html`
-                      <li class="fila">
+                      <li class="fila" aria-label=${this.etiquetaPuesto(fila)}>
                         <span class="posicion">${fila.posicion}</span>
-                        <span class="dorsal" aria-hidden="true">
-                          #${fila.jugadora.dorsal}${
-                            fila.jugadora.capitana
-                              ? html`<span class="capitana" aria-label="Capitana">C</span>`
-                              : nothing
-                          }
-                        </span>
-                        <span class="nombre">${fila.jugadora.nombre}</span>
+                        ${this.distintivo(fila.destinatario)}
+                        <span class="nombre">${fila.destinatario.nombre}</span>
                         <span class="dato">
-                          <strong class="importe">${euros(fila.totalCobrado)}</strong>
-                          <span class="contador">${this.contador(fila.multasCobrado)}</span>
+                          <strong class="importe">${euros(fila.importeTotal)}</strong>
+                          <span class="contador">${this.contador(fila.cantidadMultas)}</span>
                         </span>
                       </li>
                     `,
