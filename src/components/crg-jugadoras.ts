@@ -1,7 +1,13 @@
 import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
 import type { Destinatario, Temporada } from '../data/temporadas-demo';
 import { coincideBusquedaJugadora, euros } from '../lib/presentacion';
-import { enlaceFicha, esTecnico, multasDe } from '../lib/destinatarios';
+import {
+  contarPorEstadoDestinatario,
+  enlaceFicha,
+  esTecnico,
+  filtrarPorEstadoPendiente,
+  multasDe,
+} from '../lib/destinatarios';
 import { noConvocable, saldoJugadora } from '../lib/reglas';
 
 const filtros = ['Todas', 'Pendientes', 'Al día'] as const;
@@ -298,11 +304,17 @@ class CrgJugadoras extends LitElement {
 
   render() {
     const jugadoras = this.temporada.jugadoras.map((jugadora) => this.resumen(jugadora));
-    const tecnicos = this.enInicio ? (this.temporada.tecnicos ?? []) : [];
+    const tecnicosResumen = this.enInicio
+      ? (this.temporada.tecnicos ?? [])
+          .map((tecnico) => this.resumen(tecnico))
+          .filter(({ persona }) => coincideBusquedaJugadora(persona, this.busqueda))
+      : [];
+    const tecnicosVisibles = filtrarPorEstadoPendiente(tecnicosResumen, this.filtro);
     const buscadas = jugadoras.filter(({ persona }) => coincideBusquedaJugadora(persona, this.busqueda));
     const pendientes = buscadas.filter(({ pendiente }) => pendiente);
     const alDia = buscadas.filter(({ pendiente }) => !pendiente);
     const grupos = { Todas: buscadas, Pendientes: pendientes, 'Al día': alDia };
+    const conteos = contarPorEstadoDestinatario([...buscadas, ...tecnicosResumen]);
     const grupo = grupos[this.filtro];
     const visibles = [...grupo].sort((a, b) =>
       this.porDorsal
@@ -334,7 +346,7 @@ class CrgJugadoras extends LitElement {
                 this.filtro = filtro;
               }}
             >
-              ${filtro}<span>${grupos[filtro].length}</span>
+              ${filtro}<span>${conteos[filtro]}</span>
             </button>
           `,
         )}
@@ -369,11 +381,11 @@ class CrgJugadoras extends LitElement {
           : html`<p class="vacio">${mensajeVacio}.</p>`
       }
       ${
-        tecnicos.length
+        tecnicosVisibles.length
           ? html` <section class="cuerpo-tecnico" aria-labelledby="titulo-cuerpo-tecnico">
               <h2 id="titulo-cuerpo-tecnico">Cuerpo técnico</h2>
               <ul>
-                ${tecnicos.map((tecnico) => this.fila(this.resumen(tecnico)))}
+                ${tecnicosVisibles.map((tecnico) => this.fila(tecnico))}
               </ul>
             </section>`
           : nothing

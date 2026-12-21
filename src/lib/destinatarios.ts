@@ -32,6 +32,27 @@ export function etiquetaDestinatario(persona: Destinatario): string {
   return esTecnico(persona) ? persona.nombre : `#${persona.dorsal} ${persona.nombre}`;
 }
 
+export type FiltroEstadoDestinatario = 'Todas' | 'Pendientes' | 'Al día';
+
+export function contarPorEstadoDestinatario<T extends { pendiente: boolean }>(
+  destinatarios: readonly T[],
+): Record<FiltroEstadoDestinatario, number> {
+  return {
+    Todas: destinatarios.length,
+    Pendientes: destinatarios.filter(({ pendiente }) => pendiente).length,
+    'Al día': destinatarios.filter(({ pendiente }) => !pendiente).length,
+  };
+}
+
+export function filtrarPorEstadoPendiente<T extends { pendiente: boolean }>(
+  destinatarios: readonly T[],
+  filtro: FiltroEstadoDestinatario,
+): T[] {
+  if (filtro === 'Pendientes') return destinatarios.filter(({ pendiente }) => pendiente);
+  if (filtro === 'Al día') return destinatarios.filter(({ pendiente }) => !pendiente);
+  return [...destinatarios];
+}
+
 export function enlaceFicha(persona: Destinatario): string {
   return `#${esTecnico(persona) ? 'tecnico' : 'jugadora'}/${persona.id}`;
 }
